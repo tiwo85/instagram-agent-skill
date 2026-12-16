@@ -19,6 +19,15 @@ Usage
   python3 caption.py caption.txt --keywords "proposal software,client contract"
   pbpaste | python3 caption.py -
   python3 caption.py caption.txt --json
+  python3 caption.py caption.txt --lang de     # force German (default: auto)
+
+Language
+  German captions get German calls to action ("Schreibt es in die
+  Kommentare", "Speichert euch das"), German generic hashtags (#fürdich),
+  umlauts in hashtags, euro amounts and spoken numbers as concrete markers.
+  Because German capitalises every noun, a capital letter only counts as a
+  name when the word stands without an article ("mit Wilma", not "das
+  Vorzelt"). --lang auto picks German when the caption reads German.
 """
 
 import argparse
@@ -35,9 +44,9 @@ HASHTAG_LIMIT = 5        # Instagram's cap per post or reel since 18 Dec 2025,
                          # rather than many generic ones, can improve both your
                          # content's performance and people's experience".
 
-HASHTAG_RE = re.compile(r"(?:^|\s)(#[A-Za-z0-9_]+)")
+HASHTAG_RE = re.compile(r"(?:^|\s)(#\w+)")         # \w: umlauts are part of a tag
 MENTION_RE = re.compile(r"(?:^|\s)(@[A-Za-z0-9_.]+)")
-LINK_RE = re.compile(r"https?://\S+|\bwww\.\S+|\b[a-z0-9-]+\.(?:com|co|io|net|org|ai|app)/\S*",
+LINK_RE = re.compile(r"https?://\S+|\bwww\.\S+|\b[a-z0-9-]+\.(?:com|co|io|net|org|ai|app|de|at|ch)/\S*",
                      re.IGNORECASE)
 EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF☀-➿←-⇿️]")
 CONCRETE_RE = re.compile(r"\$\s?\d|\b\d[\d,.]*\b|(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
@@ -58,6 +67,115 @@ FILLER_TAGS = {"#viral", "#fyp", "#explore", "#explorepage", "#foryou", "#foryou
                "#reelsinstagram", "#viralreels", "#instadaily"}
 
 
+# ---------------------------------------------------------------------------
+# German
+
+DE_HINT_WORDS = {
+    "und", "nicht", "ich", "wir", "du", "ihr", "der", "die", "das", "ist",
+    "ein", "eine", "einen", "mit", "auf", "für", "den", "dem", "zu", "von",
+    "sich", "auch", "noch", "nur", "wenn", "aber", "haben", "hat", "sind",
+    "kein", "keine", "uns", "unser", "unsere", "euch", "mal", "schon", "wie",
+    "nach", "beim", "im", "zum", "zur", "dass", "oder", "wird", "wurde",
+    "nie", "niemand", "nichts", "dich", "dir", "mich", "mir", "doch", "halt",
+}
+EN_HINT_WORDS = {
+    "the", "and", "you", "your", "is", "are", "to", "of", "it", "that",
+    "this", "with", "for", "not", "my", "we", "i", "have", "don't", "never",
+    "how", "what", "why", "just", "on", "at", "be", "was", "they", "me",
+    "our", "i'm", "it's", "can't", "from", "about", "who", "will",
+}
+
+
+def detect_lang(text):
+    """'de' when the text reads German, else 'en'. Ties stay English."""
+    low = HASHTAG_RE.sub(" ", text).lower()
+    toks = re.findall(r"[^\W\d_]+(?:['’][^\W\d_]+)?", low)
+    de = sum(t in DE_HINT_WORDS or bool(re.search(r"[äöüß]", t)) for t in toks)
+    en = sum(t in EN_HINT_WORDS for t in toks)
+    return "de" if de > en else "en"
+
+
+DE_NUMBER_RE = re.compile(r"€\s?\d|\b\d[\d.,]*\b")
+DE_SPOKEN_RE = re.compile(
+    r"(?i)\b(?:null|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|"
+    r"zwanzig|dreißig|vierzig|fünfzig|hundert|tausend|dutzend|zweimal|dreimal|"
+    r"euro|prozent)\b")
+DE_DETERMINERS = {
+    "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem",
+    "einer", "eines", "kein", "keine", "keinen", "keinem", "keiner", "mein",
+    "meine", "meinen", "meinem", "meiner", "dein", "deine", "deinen",
+    "deinem", "deiner", "unser", "unsere", "unseren", "unserem", "unserer",
+    "euer", "eure", "euren", "eurem", "eurer", "ihr", "ihre", "ihren",
+    "ihrem", "ihrer", "sein", "seine", "seinen", "seinem", "seiner",
+    "dieser", "diese", "dieses", "diesen", "diesem", "jeder", "jede",
+    "jedes", "jeden", "jedem", "alle", "allen", "aller", "im", "am", "zum",
+    "zur", "beim", "vom", "ins", "ans", "aufs", "unterm", "überm", "hinterm",
+    "vorm", "welche", "welcher", "welches", "viele", "vielen", "manche",
+    "kaum", "null", "zwei", "drei", "vier", "fünf",
+}
+DE_ABSTRACT = {
+    "Abenteuer", "Freiheit", "Leben", "Moment", "Momente", "Erinnerung",
+    "Erinnerungen", "Zeit", "Tipp", "Tipps", "Ding", "Dinge", "Sache",
+    "Sachen", "Welt", "Natur", "Reise", "Glück", "Liebe", "Alltag", "Teil",
+    "Art", "Weise", "Video", "Reel", "Post", "Beitrag", "Plan", "Idee",
+    "Ideen", "Gefühl", "Lebensgefühl", "Inspiration", "Erlebnis",
+    "Erlebnisse", "Spaß", "Lieben", "Leute", "Heute", "Morgen", "Ende",
+    "Anfang", "Problem", "Probleme", "Fehler", "Chaos", "Wahrheit", "Sie",
+    "Ihr", "Ihre", "Ihnen", "Ich", "Wir", "Du", "Langeweile", "Urlaub", "Kommentare", "Kommentaren",
+}
+DE_CAP_RE = re.compile(r"\b[A-ZÄÖÜ][a-zäöüß]{2,}\b")
+DE_ABSTRACT_SUFFIX = re.compile(r"(?:heit|keit|ung|ungen|schaft|nis|ismus|tät)$")
+DE_TOKEN_RE = re.compile(r"#\w+|[\wÀ-ÿ€$%'’-]+|[.!?:;\n]")
+
+
+def de_names(text):
+    """Capitalised words that read as names or concrete things in German."""
+    toks = DE_TOKEN_RE.findall(text)
+    found = []
+    for i, tok in enumerate(toks):
+        if not DE_CAP_RE.fullmatch(tok) or tok in DE_ABSTRACT or DE_ABSTRACT_SUFFIX.search(tok):
+            continue
+        prev = toks[i - 1] if i else "."
+        if prev in ".!?:;\n":
+            continue
+        if prev.lower() in DE_DETERMINERS or prev[0].isdigit():
+            continue
+        prev2 = toks[i - 2].lower() if i > 1 else ""
+        if prev2 in DE_DETERMINERS and re.search(r"(?:e|en|er|es|em)$", prev):
+            continue
+        found.append(tok)
+    return found
+
+
+def concrete_markers(text, lang="en"):
+    if lang != "de":
+        return CONCRETE_RE.findall(text)
+    return DE_NUMBER_RE.findall(text) + DE_SPOKEN_RE.findall(text) + de_names(text)
+
+
+DE_ASKS = [
+    # A question to the reader and "in die Kommentare" are one ask: comment.
+    (re.compile(r"(?i)\b(?:schreib|schreibt|sagt|sag|verratet|verrat|erzählt|erzähl)\b[^.!?\n]{0,30}"
+                r"\b(?:kommentare?n?|unten|uns|mir|mal)\b"
+                r"|\b(?:was|wie|wer|welche[rsn]?|wo|wann)\b[^.!?\n]{0,60}\b(?:ihr|euch|eure[rnm]?|du|dir|dich|deine?[rnm]?)\b[^.!?\n]*\?"
+                r"|\b(?:kommentier|kommentiert)\b|\bkommentiere?\s+(?:das wort|mit)\b"),
+     "kommentieren / Frage beantworten"),
+    (re.compile(r"(?i)\b(?:schreib|schreibt|schick|schickt)\s+(?:uns|mir)\s+(?:eine?\s+)?(?:dm|nachricht|pn)\b"),
+     "DM schreiben"),
+    (re.compile(r"(?i)\b(?:speicher|speichert|speichere)\b[^.!?\n]{0,20}\b(?:das|den|dir|euch|es|ihn)\b"),
+     "speichern"),
+    (re.compile(r"(?i)\b(?:teil|teilt|schick|schickt)\b[^.!?\n]{0,25}\b(?:das|den|es|ihn)\b[^.!?\n]{0,30}\b(?:an|mit)\b"),
+     "teilen"),
+    (re.compile(r"(?i)\b(?:folg|folgt|folge)\s+(?:uns|mir|für)\b"), "folgen"),
+    (re.compile(r"(?i)\blink\s+in\s+(?:der|unserer|meiner)\s+bio\b"), "Link in Bio"),
+    (re.compile(r"(?i)\b(?:wisch|wischt|swipe|swipt)\b"), "wischen"),
+]
+
+DE_FILLER_TAGS = {"#fürdich", "#fuerdich", "#fürdichseite", "#fy", "#viral",
+                  "#trend", "#deutschland", "#instadeutschland", "#urlaub",
+                  "#reisen", "#liebe", "#familie", "#folgen", "#reelsdeutschland"}
+
+
 def visible_window(text, cut):
     """What the feed shows. Instagram cuts mid-word, so this does too."""
     flat = text.strip()
@@ -76,8 +194,10 @@ def render_box(window, truncated, out=sys.stdout, width=52):
     print("  +" + "-" * (width + 2 - len(tail) - 2) + f" {tail} " + "+", file=out)
 
 
-def analyse(text, cut=TRUNCATE, keywords=None):
+def analyse(text, cut=TRUNCATE, keywords=None, lang="auto"):
     text = text.rstrip()
+    if lang == "auto":
+        lang = detect_lang(text)
     stripped = text.strip()
     chars = len(stripped)
     lines = [l for l in stripped.split("\n")]
@@ -88,8 +208,10 @@ def analyse(text, cut=TRUNCATE, keywords=None):
     emoji = EMOJI_RE.findall(stripped)
     window = visible_window(stripped, cut)
     truncated = chars > cut
-    asks = [name for pattern, name in ASKS if pattern.search(stripped)]
-    filler = [t for t in tags if t.lower() in FILLER_TAGS]
+    ask_list = ASKS + DE_ASKS if lang == "de" else ASKS
+    asks = [name for pattern, name in ask_list if pattern.search(stripped)]
+    filler_tags = FILLER_TAGS | DE_FILLER_TAGS if lang == "de" else FILLER_TAGS
+    filler = [t for t in tags if t.lower() in filler_tags]
     keywords = [k.strip() for k in (keywords or []) if k.strip()]
 
     checks = []
@@ -113,9 +235,13 @@ def analyse(text, cut=TRUNCATE, keywords=None):
     else:
         add("FIRST LINE", "PASS", f"{len(first_line)} characters, lands whole")
 
-    add("HOOK IS CONCRETE", "PASS" if CONCRETE_RE.search(window) else "WARN",
-        f"{len(CONCRETE_RE.findall(window))} number(s) or name(s) in the visible window"
-        + ("" if CONCRETE_RE.search(window) else " - nothing checkable before the tap"))
+    # The feed cuts mid-word; a half word ("Wil") is not a name.
+    whole = re.sub(r"\w+$", "", window) if truncated and stripped[len(window):len(window) + 1].isalnum() else window
+    concrete = concrete_markers(whole, lang)
+    add("HOOK IS CONCRETE", "PASS" if concrete else "WARN",
+        f"{len(concrete)} number(s) or name(s) in the visible window"
+        + (f": {', '.join(concrete[:3])}" if concrete and lang == "de" else "")
+        + ("" if concrete else " - nothing checkable before the tap"))
 
     if len(tags) > HASHTAG_LIMIT:
         add("HASHTAGS", "FAIL", f"{len(tags)} tags, over Instagram's cap of {HASHTAG_LIMIT}. "
@@ -170,6 +296,7 @@ def analyse(text, cut=TRUNCATE, keywords=None):
     verdict = "FIX" if fails else ("REVIEW" if warns else "READY")
 
     return {
+        "lang": lang,
         "characters": chars, "limit": LIMIT, "truncate_at": cut,
         "visible": window, "truncated": truncated,
         "first_line_chars": len(first_line),
@@ -199,10 +326,12 @@ def main():
                     help=f"characters shown before '... more' (default {TRUNCATE})")
     ap.add_argument("--keywords", default="", help="comma-separated terms you want to be found for")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--lang", choices=["auto", "en", "de"], default="auto",
+                    help="language of the caption (default: auto-detect)")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
-    a = analyse(raw, cut=args.truncate, keywords=args.keywords.split(","))
+    a = analyse(raw, cut=args.truncate, keywords=args.keywords.split(","), lang=args.lang)
     if args.json:
         print(json.dumps(a, indent=2, ensure_ascii=False))
     else:

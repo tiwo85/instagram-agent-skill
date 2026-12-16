@@ -77,20 +77,40 @@ python3 skills/ig-human/detect.py entwurf.txt
 
 Die Ergebnisse der Prüfungen (Score, Warnungen) gehören mit in die Ausgabe.
 
-### Hinweis: Die Skripte sind auf Englisch geeicht
+### Deutsche Texte in den Prüf-Skripten
 
-`hookscore.py`, `detect.py` und `slop.json` erkennen englische Muster. Bei
-deutschen Texten gilt:
+Alle Prüf-Skripte erkennen deutsche Texte automatisch (`--lang auto`) und
+bewerten sie dann mit deutschen Regeln. Erzwingen geht mit `--lang de`, z. B.
+bei sehr kurzen Hooks. Die englische Bewertung ist unverändert.
 
-- LENGTH, SPECIFICITY, FRONTLOAD und die Typografie-/Unsichtbare-Zeichen-
-  Prüfung funktionieren verlässlich.
-- STAKES und ADDRESS unterschätzen deutsche Hooks oft (z. B. wird „wir“ nicht
-  als Ansprache erkannt). Niedrige Werte dort selbst gegenlesen, nicht blind
-  umschreiben.
-- Die Floskel-Liste in `slop.json` ist englisch. Deutsche KI-Floskeln (siehe
-  Tonalität oben) zusätzlich von Hand prüfen.
-- `beats.py`: Deutsch wird langsamer gesprochen, eher `--wpm 140` bis `150`
-  nutzen, bis wir unser echtes Tempo gemessen haben.
+- `hookscore.py`: STAKES kennt deutsche Spannungswörter („nie“, „kein“,
+  „vergessen“, „falsch“, „hör auf“). ADDRESS wertet „du/ihr/euch“ als
+  Ansprache (100) und „wir/ich“ als erste Person (70, wie „we“ im Englischen).
+  SPECIFICITY zählt Zahlen, ausgeschriebene Zahlen („dreimal“), Euro-Beträge
+  und Namen. Weil im Deutschen jedes Nomen groß geschrieben wird, zählt ein
+  großes Wort nur ohne Artikel davor als Name („mit Wilma“ ja, „das Vorzelt“
+  nein). Begrüßungen („Hallo ihr Lieben“) und Vorreden („heute zeige ich
+  euch“) sind Dealbreaker.
+- `beats.py`: rechnet deutsche Skripte mit 145 wpm (überschreibbar mit
+  `--wpm`, sobald wir unser echtes Tempo gemessen haben). Umlaute zerlegen
+  keine Wörter mehr.
+- `caption.py`: Hashtags mit Umlaut bleiben ganz (`#großfamilie`), deutsche
+  Handlungsaufrufe werden erkannt. Frage an die Community plus „Schreibt es
+  in die Kommentare“ zählt als *ein* Aufruf. `#fürdich` & Co. gelten als
+  generische Hashtags.
+- `humanize.py` / `detect.py`: `slop.json` enthält jetzt deutsche
+  KI-Floskeln. Adjektive werden mit Endung ersetzt („unvergessliches“ →
+  „schönes“). Satzmuster wie „Tauche ein in …“, „Lass uns gemeinsam …“,
+  „Hier sind 5 Tipps“, „Freiheit pur“, „Wer kennt's?“, „Folgt uns für mehr“,
+  Gedankenstrich-Ketten und Dreierreihen werden gemeldet, aber nicht
+  automatisch umgeschrieben. Das machst du von Hand. „…“-Anführungszeichen
+  bleiben stehen und zählen nicht als Maschinen-Spur. Englische Ersetzungen
+  werden auf deutsche Texte nie angewendet.
+- Neue Floskeln einfach in `skills/ig-human/slop.json` mit `"lang": "de"`
+  ergänzen. Tests: `python3 -m unittest discover -s tests`.
+
+Grenzen: Das sind Heuristiken. Ein niedriger Wert ist ein Hinweis zum
+Gegenlesen, kein Urteil. Ironie und Selbstironie erkennt kein Skript.
 
 ## Plattform-Regeln (Stand: Repo)
 

@@ -19,6 +19,13 @@ Usage
   pbpaste | python3 detect.py -
   python3 detect.py draft.txt --json
   python3 detect.py before.txt after.txt      # compare two drafts
+  python3 detect.py draft.txt --lang de       # force German (default: auto)
+
+German drafts are scored with German markers (german.py): the German
+entries in slop.json, du/wir/ihr as personal pronouns, spoken short forms
+and particles ("geht's", "hab", "nix", "halt") in place of English
+contractions, names that are not just any capitalised noun, and „…“
+quote pairs not counted as a machine fingerprint.
 """
 
 import argparse
@@ -29,11 +36,14 @@ import statistics
 import sys
 import unicodedata
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import german  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEX = os.path.join(HERE, "slop.json")
 
 SENT_RE = re.compile(r"[^.!?\n]+[.!?]*")
-WORD_RE = re.compile(r"[A-Za-z']+")
+WORD_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ']+")
 CONTRACTIONS = re.compile(r"\b\w+'(?:s|t|re|ve|ll|d|m)\b", re.IGNORECASE)
 PRONOUNS = re.compile(r"\b(i|me|my|mine|we|us|our|you|your)\b", re.IGNORECASE)
 NUMBERS = re.compile(r"\b\d[\d,.]*%?\b|\$\d")
@@ -70,27 +80,30 @@ def check_burstiness(text):
     return score, f"variation {cv:.2f} across {len(lens)} sentences (want 0.55+)"
 
 
-def check_specificity(text):
+def check_specificity(text, lang="en"):
     """Numbers, names and concrete nouns. Slop is abstract."""
     w = words(text)
     if len(w) < 25:
         return 50.0, "too short to judge"
     per100 = 100 / len(w)
-    hits = len(NUMBERS.findall(text)) + len(set(PROPER.findall(text)))
+    if lang == "de":
+        hits = (len(NUMBERS.findall(text)) + len(german.DE_SPOKEN.findall(text))
+                + len(set(german.de_names(text))))
+    else:
+        hits = len(NUMBERS.findall(text)) + len(set(PROPER.findall(text)))
     density = hits * per100
     score = scale(density, human=6.0, machine=0.5)
     return score, f"{hits} concrete markers, {density:.1f} per 100 words (want 4+)"
 
 
-def check_slop(text, lex):
+def check_slop(text, lex, lang="en"):
     """Stock vocabulary density against the lexicon."""
     w = words(text)
     if not w:
         return 50.0, "empty"
     hits, found = 0, []
-    for entry in lex["words"] + lex["phrases"]:
-        pattern = re.compile(r"\b" + re.escape(entry["find"]).replace(r"\ ", r"\s+") + r"\b",
-                             re.IGNORECASE)
+    for entry in german.entries(lex, "words", lang) + german.entries(lex, "phrases", lang):
+        pattern = german.entry_pattern(entry)
         n = len(pattern.findall(text))
         if n:
             hits += n
@@ -103,11 +116,14 @@ def check_slop(text, lex):
     return score, detail
 
 
-def check_fingerprint(text):
+def check_fingerprint(text, lang="en"):
     """Characters a phone keyboard does not produce."""
     invisible = sum(1 for c in text if unicodedata.category(c) == "Cf")
     em = text.count("—")
     curly = sum(text.count(c) for c in "‘’“”")
+    if lang == "de":
+        # A German keyboard types „…“: the closing “ of each pair is not a tell.
+        curly -= german.german_quote_pairs(text)
     ellip = text.count("…")
     nbsp = sum(text.count(c) for c in "   ")
     total = invisible * 4 + em * 2 + curly + ellip + nbsp
@@ -118,17 +134,21 @@ def check_fingerprint(text):
     return score, detail
 
 
-def check_voice(text, lex):
+def check_voice(text, lex, lang="en"):
     """Contractions, person, and the shapes models default to."""
     w = words(text)
     if len(w) < 25:
         return 50.0, "too short to judge"
     per100 = 100 / len(w)
-    contractions = len(CONTRACTIONS.findall(text)) * per100
-    person = len(PRONOUNS.findall(text)) * per100
+    if lang == "de":
+        contractions = len(german.DE_CASUAL.findall(text)) * per100
+        person = len(german.DE_PRONOUNS.findall(text)) * per100
+    else:
+        contractions = len(CONTRACTIONS.findall(text)) * per100
+        person = len(PRONOUNS.findall(text)) * per100
     tells = 0
     names = []
-    for s in lex["structures"]:
+    for s in german.entries(lex, "structures", lang):
         try:
             n = len(re.compile(s["regex"], re.MULTILINE).findall(text))
         except re.error:
@@ -144,7 +164,8 @@ def check_voice(text, lex):
     if uniform:
         score -= 12
         names.append("uniform-bullets")
-    detail = (f"{contractions:.1f} contractions, {person:.1f} personal pronouns "
+    label = "short forms/particles" if lang == "de" else "contractions"
+    detail = (f"{contractions:.1f} {label}, {person:.1f} personal pronouns "
               f"per 100 words, {tells} structural tell(s)")
     if names:
         detail += " [" + ", ".join(names[:4]) + "]"
@@ -154,13 +175,13 @@ def check_voice(text, lex):
 CHECKS = ["BURSTINESS", "SPECIFICITY", "SLOP DENSITY", "FINGERPRINT", "VOICE"]
 
 
-def run(text, lex):
+def run(text, lex, lang="en"):
     results = {}
     results["BURSTINESS"] = check_burstiness(text)
-    results["SPECIFICITY"] = check_specificity(text)
-    results["SLOP DENSITY"] = check_slop(text, lex)
-    results["FINGERPRINT"] = check_fingerprint(text)
-    results["VOICE"] = check_voice(text, lex)
+    results["SPECIFICITY"] = check_specificity(text, lang)
+    results["SLOP DENSITY"] = check_slop(text, lex, lang)
+    results["FINGERPRINT"] = check_fingerprint(text, lang)
+    results["VOICE"] = check_voice(text, lex, lang)
     scores = [results[c][0] for c in CHECKS]
     # The weakest check drags the verdict: a detector only needs one signal.
     overall = statistics.mean(scores) * 0.6 + min(scores) * 0.4
@@ -196,6 +217,8 @@ def main():
     ap.add_argument("compare", nargs="?", help="second file, to show before/after")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--lexicon", default=LEX)
+    ap.add_argument("--lang", choices=["auto", "en", "de"], default="auto",
+                    help="language of the draft (default: auto-detect)")
     args = ap.parse_args()
 
     lex = json.load(open(args.lexicon, encoding="utf-8"))
@@ -206,10 +229,12 @@ def main():
         targets.append((args.compare, read(args.compare)))
 
     payload = []
-    for name, text in targets:
-        results, overall, verdict = run(text, lex)
+    langs = [german.resolve_lang(args.lang, text) for _, text in targets]
+    for (name, text), lang in zip(targets, langs):
+        results, overall, verdict = run(text, lex, lang)
         payload.append({
             "source": name,
+            "lang": lang,
             "checks": {k: {"score": round(v[0], 1), "detail": v[1]} for k, v in results.items()},
             "human_score": round(overall, 1),
             "verdict": verdict,
@@ -219,8 +244,8 @@ def main():
         print(json.dumps(payload if args.compare else payload[0], indent=2))
         return
 
-    for (name, text), p in zip(targets, payload):
-        results, overall, verdict = run(text, lex)
+    for (name, text), p, lang in zip(targets, payload, langs):
+        results, overall, verdict = run(text, lex, lang)
         render(results, overall, verdict, label=os.path.basename(name) if args.compare else None)
     if args.compare:
         a, b = payload
