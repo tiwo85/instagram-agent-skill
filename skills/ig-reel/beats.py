@@ -19,14 +19,25 @@ Usage
   python3 beats.py script.txt --wpm 185 --target 45
   pbpaste | python3 beats.py -
   python3 beats.py script.txt --json
+  python3 beats.py skript.txt --lang de --target 20
+
+German scripts (auto-detected, or --lang de) default to 145 wpm, because
+German is spoken with fewer, longer words. Umlauts no longer split a word in
+two, and "something concrete" uses the German rules from hookscore.py: a
+number, a spoken number, a euro amount or a name, where a capitalised noun
+after an article ("das Vorzelt") does not count as a name.
 """
 
 import argparse
 import json
 import re
+import os
 import sys
 
-WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import hookscore  # noqa: E402  - German word lists and language detection
+
+WORD_RE = re.compile(r"[A-Za-z0-9À-ÖØ-öø-ÿ$€%'’-]+")
 SENT_RE = re.compile(r"[^.!?]+[.!?]*")
 CONCRETE_RE = re.compile(r"\$\s?\d|\b\d[\d,.]*\b|(?<!^)\b[A-Z][a-z]{2,}\b", re.MULTILINE)
 STOPWORDS = {
@@ -37,14 +48,37 @@ STOPWORDS = {
     "will", "can", "at", "as", "by", "from", "out", "up", "off", "one", "all",
 }
 
+DE_STOPWORDS = {
+    "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem",
+    "einer", "und", "oder", "aber", "wenn", "dass", "zu", "in", "im", "an",
+    "am", "auf", "für", "mit", "von", "vom", "bei", "beim", "nach", "aus",
+    "ist", "sind", "war", "waren", "hat", "haben", "hatte", "wird", "werden",
+    "ich", "du", "er", "sie", "es", "wir", "ihr", "uns", "euch", "mich",
+    "dich", "mir", "dir", "mein", "dein", "unser", "so", "nur", "nicht",
+    "kein", "keine", "auch", "noch", "schon", "mal", "dann", "da", "wie",
+    "was", "man", "sich", "als", "um", "doch", "ja", "nein", "halt",
+}
+DE_WPM = 145
+
 HOOK_WINDOW = 3.0        # seconds. Past this, the thumb has already decided.
 MAX_BEAT = 4.0           # seconds on one idea with no change on screen.
 ABSTRACT_RUN = 3         # beats in a row with nothing checkable in them.
 
 
-def words(text):
+def words(text, lang="en"):
     # "$18,000" is one word when it is spoken, so it is one word here too.
-    return WORD_RE.findall(re.sub(r"(?<=\d),(?=\d)", "", text))
+    # German writes it "18.000".
+    sep = r"(?<=\d)[,.](?=\d{3}\b)" if lang == "de" else r"(?<=\d),(?=\d)"
+    return WORD_RE.findall(re.sub(sep, "", text))
+
+
+def concrete(text, lang="en"):
+    if lang != "de":
+        return len(CONCRETE_RE.findall(text))
+    low = [w.lower() for w in words(text, "de")]
+    return (len([n for n in hookscore.DE_NUMBER_RE.findall(text) if n.strip()])
+            + sum(w in hookscore.DE_SPOKEN_NUMBERS or w in hookscore.DE_MONEY_WORDS for w in low)
+            + len(set(hookscore.de_names(text))))
 
 
 def pretty(token):
@@ -57,13 +91,13 @@ def tc(seconds):
     return f"{int(m)}:{s:04.1f}"
 
 
-def split_beats(raw, wps):
+def split_beats(raw, wps, lang="en"):
     """One line is one beat, unless a line is too long to be one."""
     beats = []
     for line in [l.strip() for l in raw.splitlines()]:
         if not line:
             continue
-        if len(words(line)) / wps <= MAX_BEAT * 1.5:
+        if len(words(line, lang)) / wps <= MAX_BEAT * 1.5:
             beats.append(line)
             continue
         # Long paragraph: break it at sentence ends so the timings mean
@@ -72,7 +106,7 @@ def split_beats(raw, wps):
         buf = ""
         for part in parts:
             candidate = (buf + " " + part).strip()
-            if buf and len(words(candidate)) / wps > MAX_BEAT:
+            if buf and len(words(candidate, lang)) / wps > MAX_BEAT:
                 beats.append(buf)
                 buf = part
             else:
@@ -82,15 +116,18 @@ def split_beats(raw, wps):
     return beats
 
 
-def analyse(raw, wpm=165, target=None):
+def analyse(raw, wpm=None, target=None, lang="en"):
+    if lang == "auto":
+        lang = hookscore.detect_lang(raw)
+    wpm = wpm or (DE_WPM if lang == "de" else 165)
     wps = wpm / 60.0
-    beats = split_beats(raw, wps)
+    beats = split_beats(raw, wps, lang)
     if not beats:
         return None
 
     rows, clock = [], 0.0
     for i, text in enumerate(beats):
-        n = len(words(text))
+        n = len(words(text, lang))
         dur = n / wps
         rows.append({
             "n": i + 1,
@@ -98,7 +135,7 @@ def analyse(raw, wpm=165, target=None):
             "dur": round(dur, 2),
             "words": n,
             "text": text,
-            "concrete": len(CONCRETE_RE.findall(text)),
+            "concrete": concrete(text, lang),
             "label": "",
             "flags": [],
         })
@@ -146,8 +183,9 @@ def analyse(raw, wpm=165, target=None):
             run, start = 0, None
 
     # Does the last line hand you back to the first one?
-    first = {w.lower() for w in words(rows[0]["text"]) if w.lower() not in STOPWORDS}
-    last = {w.lower() for w in words(rows[-1]["text"]) if w.lower() not in STOPWORDS}
+    stop = STOPWORDS | DE_STOPWORDS if lang == "de" else STOPWORDS
+    first = {w.lower() for w in words(rows[0]["text"], lang) if w.lower() not in stop}
+    last = {w.lower() for w in words(rows[-1]["text"], lang) if w.lower() not in stop}
     loop = sorted(pretty(w) for w in first & last)
     if loop:
         notes.append(f"Loops: the last beat repeats \"{', '.join(loop[:3])}\" from the hook. "
@@ -167,7 +205,7 @@ def analyse(raw, wpm=165, target=None):
                          "or shoot it short. Short is usually right.")
 
     return {
-        "wpm": wpm, "target": target,
+        "lang": lang, "wpm": wpm, "target": target,
         "total_seconds": round(total, 2),
         "total_words": sum(r["words"] for r in rows),
         "beats": rows,
@@ -194,13 +232,16 @@ def render(a, out=sys.stdout):
 def main():
     ap = argparse.ArgumentParser(description="Time a Reel script into a beat sheet.")
     ap.add_argument("input", nargs="?", default="-", help="script file, or - for stdin")
-    ap.add_argument("--wpm", type=float, default=165, help="speaking rate (default 165)")
+    ap.add_argument("--wpm", type=float, default=None,
+                    help=f"speaking rate (default 165, German {DE_WPM})")
+    ap.add_argument("--lang", choices=["auto", "en", "de"], default="auto",
+                    help="language of the script (default: auto-detect)")
     ap.add_argument("--target", type=float, help="target length in seconds")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
-    a = analyse(raw, wpm=args.wpm, target=args.target)
+    a = analyse(raw, wpm=args.wpm, target=args.target, lang=args.lang)
     if not a:
         print("empty script", file=sys.stderr)
         sys.exit(2)

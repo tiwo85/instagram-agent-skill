@@ -24,6 +24,13 @@ Usage
   pbpaste | python3 humanize.py - --report
   python3 humanize.py draft.txt --json
   python3 humanize.py draft.txt -o clean.txt
+  python3 humanize.py draft.txt --lang de --report   # force German (default: auto)
+
+German drafts use only the German entries of slop.json (German adjectives
+keep their ending: "unvergessliches" becomes "schönes"), get the German
+structural tells reported, and keep their „…“ quotes, which a German phone
+keyboard types itself. English entries are never applied to German text,
+so no English word lands in a German sentence.
 """
 
 import argparse
@@ -32,6 +39,9 @@ import os
 import re
 import sys
 import unicodedata
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import german  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 LEX = os.path.join(HERE, "slop.json")
@@ -93,10 +103,12 @@ def pass_invisible(text, lex):
     return text, hits
 
 
-def pass_typographic(text, lex):
+def pass_typographic(text, lex, lang="en"):
     hits = []
     for entry in lex["typographic"]:
         ch = entry["from"]
+        if lang == "de" and ch in "„“‚‘":
+            continue                                       # German quotes stay
         n = text.count(ch)
         if not n:
             continue
@@ -126,21 +138,21 @@ def _match_case(src, repl):
     return repl
 
 
-def pass_lexical(text, lex):
+def pass_lexical(text, lex, lang="en"):
     """Replace slop words and phrases. Longest first so phrases win."""
     hits = []
-    entries = sorted(lex["phrases"] + lex["words"],
+    entries = sorted(german.entries(lex, "phrases", lang) + german.entries(lex, "words", lang),
                      key=lambda e: len(e["find"]), reverse=True)
     for entry in entries:
         find = entry["find"]
-        pattern = re.compile(r"\b" + re.escape(find).replace(r"\ ", r"\s+") + r"\b",
-                             re.IGNORECASE)
+        pattern = german.entry_pattern(entry)
         found = pattern.findall(text)
         if not found:
             continue
         hits.append({"find": find, "replace": entry["replace"] or "(deleted)",
                      "count": len(found), "family": entry["family"]})
-        text = pattern.sub(lambda m: _match_case(m.group(0), entry["replace"]), text)
+        text = pattern.sub(lambda m, e=entry: _match_case(m.group(0), german.entry_replacement(e, m)),
+                           text)
     # Clean up after deletions. Deleting a whole clause leaves orphaned
     # punctuation behind ("system. ." or a line that now opens on a comma),
     # and that reads worse than the slop did.
@@ -164,9 +176,9 @@ def pass_lexical(text, lex):
     return text, hits
 
 
-def scan_structures(text, lex):
+def scan_structures(text, lex, lang="en"):
     flags = []
-    for s in lex["structures"]:
+    for s in german.entries(lex, "structures", lang):
         try:
             pattern = re.compile(s["regex"], re.MULTILINE)
         except re.error:
@@ -196,26 +208,28 @@ def restore_capitals(original, text):
     a deliberately lower-case voice is a style, not an artefact, and shouting
     over it would be exactly the kind of thing this script exists to stop.
     """
-    starts = re.findall(r"(?:^|[.!?]\s+|\n)\s*([A-Za-z])", original)
+    starts = re.findall(r"(?:^|[.!?]\s+|\n)\s*([A-Za-zÀ-ÖØ-öø-ÿ])", original)
     if not starts or sum(1 for c in starts if c.isupper()) * 2 < len(starts):
         return text
-    return re.sub(r"(?:^|(?<=[.!?] )|(?<=[.!?]\n)|(?<=\n))\s*([a-z])",
+    return re.sub(r"(?:^|(?<=[.!?] )|(?<=[.!?]\n)|(?<=\n))\s*([a-zß-öø-ÿ])",
                   lambda m: m.group(0)[:-1] + m.group(1).upper(), text)
 
 
-def humanize(text, lex):
+def humanize(text, lex, lang="auto"):
+    lang = german.resolve_lang(lang, text)
     raw_for_case = text
     text, urls = protect_urls(text)
     text, inv = pass_invisible(text, lex)
-    text, typo = pass_typographic(text, lex)
-    text, lexi = pass_lexical(text, lex)
+    text, typo = pass_typographic(text, lex, lang)
+    text, lexi = pass_lexical(text, lex, lang)
     text = restore_capitals(raw_for_case, text)
     text = restore_urls(text, urls)
     return text.strip() + "\n", {
         "invisible": inv,
         "typographic": typo,
         "lexical": lexi,
-        "structures": scan_structures(text, lex),
+        "structures": scan_structures(text, lex, lang),
+        "lang": lang,
     }
 
 
@@ -247,7 +261,7 @@ def render_report(report, out=sys.stderr):
         head("4. STRUCTURAL TELLS  (not auto-fixed - rewrite these yourself)")
         for h in report["structures"]:
             print(f"  {h['count']:>3}x  {h['name']}\n        {h['fix']}", file=out)
-    if not any(report.values()):
+    if not any(v for k, v in report.items() if k != "lang"):
         head("CLEAN")
         print("  Nothing to strip.", file=out)
     print("", file=out)
@@ -260,11 +274,13 @@ def main():
     ap.add_argument("--report", action="store_true", help="print what changed, to stderr")
     ap.add_argument("--json", action="store_true", help="emit {text, report} as JSON")
     ap.add_argument("--lexicon", default=LEX, help="path to slop.json")
+    ap.add_argument("--lang", choices=["auto", "en", "de"], default="auto",
+                    help="language of the draft (default: auto-detect)")
     args = ap.parse_args()
 
     raw = sys.stdin.read() if args.input == "-" else open(args.input, encoding="utf-8").read()
     lex = load_lexicon(args.lexicon)
-    clean, report = humanize(raw, lex)
+    clean, report = humanize(raw, lex, args.lang)
 
     if args.json:
         print(json.dumps({"text": clean, "report": report}, indent=2, ensure_ascii=False))

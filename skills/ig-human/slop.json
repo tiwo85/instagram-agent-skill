@@ -630,6 +630,191 @@
       "find": "hack",
       "replace": "trick",
       "family": "nouns"
+    },
+    {
+      "find": "unvergesslich",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "atemberaubend",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "faszinierend",
+      "replace": "spannend",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "traumhaft",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "wundervoll",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "magisch",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "unglaublich",
+      "replace": "richtig",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "ultimativ",
+      "replace": "gut",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "essenziell",
+      "replace": "wichtig",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "essentiell",
+      "replace": "wichtig",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "maßgeschneidert",
+      "replace": "passend",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "nahtlos",
+      "replace": "einfach",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "bahnbrechend",
+      "replace": "neu",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "revolutionär",
+      "replace": "neu",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "unbezahlbar",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "inspirierend",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "wertvoll",
+      "replace": "schön",
+      "family": "adjectives",
+      "lang": "de",
+      "inflect": true
+    },
+    {
+      "find": "Game-Changer",
+      "replace": "Gewinn",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "Gamechanger",
+      "replace": "Gewinn",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "Mehrwert",
+      "replace": "Nutzen",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "Must-have",
+      "replace": "Muss",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "darüber hinaus",
+      "replace": "außerdem",
+      "family": "connectives",
+      "lang": "de"
+    },
+    {
+      "find": "des Weiteren",
+      "replace": "außerdem",
+      "family": "connectives",
+      "lang": "de"
+    },
+    {
+      "find": "nichtsdestotrotz",
+      "replace": "trotzdem",
+      "family": "connectives",
+      "lang": "de"
+    },
+    {
+      "find": "nicht zuletzt",
+      "replace": "auch",
+      "family": "connectives",
+      "lang": "de"
+    },
+    {
+      "find": "letztendlich",
+      "replace": "am Ende",
+      "family": "connectives",
+      "lang": "de"
+    },
+    {
+      "find": "zweifellos",
+      "replace": "sicher",
+      "family": "connectives",
+      "lang": "de"
+    },
+    {
+      "find": "definitiv",
+      "replace": "sicher",
+      "family": "connectives",
+      "lang": "de"
     }
   ],
   "phrases": [
@@ -922,6 +1107,120 @@
       "find": "go viral overnight",
       "replace": "get reach",
       "family": "nouns"
+    },
+    {
+      "find": "in der heutigen schnelllebigen Zeit",
+      "replace": "heute",
+      "family": "openers",
+      "lang": "de"
+    },
+    {
+      "find": "in der heutigen Zeit",
+      "replace": "heute",
+      "family": "openers",
+      "lang": "de"
+    },
+    {
+      "find": "in der heutigen digitalen Welt",
+      "replace": "heute",
+      "family": "openers",
+      "lang": "de"
+    },
+    {
+      "find": "am Ende des Tages",
+      "replace": "am Ende",
+      "family": "closers",
+      "lang": "de"
+    },
+    {
+      "find": "wertvolle Erinnerungen",
+      "replace": "Erinnerungen",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "wertvollen Erinnerungen",
+      "replace": "Erinnerungen",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "Erinnerungen fürs Leben",
+      "replace": "Erinnerungen",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "Erinnerungen für die Ewigkeit",
+      "replace": "Erinnerungen",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "absolut genial",
+      "replace": "gut",
+      "family": "adjectives",
+      "lang": "de"
+    },
+    {
+      "find": "einfach nur genial",
+      "replace": "gut",
+      "family": "adjectives",
+      "lang": "de"
+    },
+    {
+      "find": "ein echtes Highlight",
+      "replace": "schön",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "ein absolutes Highlight",
+      "replace": "schön",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "ein wahres Paradies",
+      "replace": "schön",
+      "family": "nouns",
+      "lang": "de"
+    },
+    {
+      "find": "lass es mich in den Kommentaren wissen",
+      "replace": "schreib es in die Kommentare",
+      "family": "closers",
+      "lang": "de"
+    },
+    {
+      "find": "lasst es mich in den Kommentaren wissen",
+      "replace": "schreibt es in die Kommentare",
+      "family": "closers",
+      "lang": "de"
+    },
+    {
+      "find": "lasst es uns in den Kommentaren wissen",
+      "replace": "schreibt es in die Kommentare",
+      "family": "closers",
+      "lang": "de"
+    },
+    {
+      "find": "lass es uns in den Kommentaren wissen",
+      "replace": "schreib es in die Kommentare",
+      "family": "closers",
+      "lang": "de"
+    },
+    {
+      "find": "eine Reise wert",
+      "replace": "gut",
+      "family": "closers",
+      "lang": "de"
+    },
+    {
+      "find": "Stück für Stück",
+      "replace": "nach und nach",
+      "family": "connectives",
+      "lang": "de"
     }
   ],
   "structures": [
@@ -965,13 +1264,15 @@
       "id": "rocket",
       "regex": "[\\U0001F680\\U0001F525\\U0001F4A1\\u2728\\U0001F3AF]",
       "name": "Rocket / fire / bulb / sparkle / dart emoji",
-      "fix": "One emoji max, and not one of these five."
+      "fix": "One emoji max, and not one of these five.",
+      "lang": "any"
     },
     {
       "id": "hashtag-wall",
       "regex": "(?:#\\w+[ \\t]*){5,}",
       "name": "Hashtag wall (5+)",
-      "fix": "Three hashtags. LinkedIn stopped rewarding the wall."
+      "fix": "Three hashtags. LinkedIn stopped rewarding the wall.",
+      "lang": "any"
     },
     {
       "id": "as-an-ai",
@@ -1007,19 +1308,127 @@
       "id": "emoji-bullets",
       "regex": "(?m)^\\s*[\\U0001F300-\\U0001FAFF✅➡⬅✔✨]\\s*\\S",
       "name": "Emoji bullet list",
-      "fix": "Use a hyphen or a line break. Emoji bullets are the single most template-looking thing in a caption."
+      "fix": "Use a hyphen or a line break. Emoji bullets are the single most template-looking thing in a caption.",
+      "lang": "any"
     },
     {
       "id": "caps-shout",
       "regex": "\\b[A-Z]{3,}\\b(?:\\s+\\b[A-Z]{3,}\\b){2,}",
       "name": "Three or more shouted words in a row",
-      "fix": "Caps are a volume knob, not a highlighter. One word, at most."
+      "fix": "Caps are a volume knob, not a highlighter. One word, at most.",
+      "lang": "any"
     },
     {
       "id": "follow-bait",
       "regex": "(?i)\\b(?:follow for more|tag someone who|double tap if|share this if|comment below if)\\b",
       "name": "Reflex follow or tag bait",
       "fix": "Ask for the one action this post actually earns. The generic ask trains the audience to ignore every ask."
+    },
+    {
+      "id": "nicht-nur-de",
+      "regex": "(?i)\\bes ist nicht (?:nur|bloß|einfach) [^.!?\\n]{2,60}[,.] (?:es ist|sondern)\\b",
+      "name": "„Es ist nicht nur X, es ist Y“",
+      "fix": "Sag das eine, was du meinst. Die Hälfte davor streichen.",
+      "lang": "de"
+    },
+    {
+      "id": "nicht-nur-sondern",
+      "regex": "(?i)\\bnicht nur\\b[^.!?\\n]{2,80}\\bsondern auch\\b",
+      "name": "„Nicht nur X, sondern auch Y“",
+      "fix": "In zwei Sätze teilen oder die schwächere Hälfte weglassen.",
+      "lang": "de"
+    },
+    {
+      "id": "tauche-ein",
+      "regex": "(?i)\\b(?:tauch(?:e|t)? (?:mit uns |gemeinsam )?(?:ein|mit ein)|eintauchen)\\b",
+      "name": "„Tauche ein in …“",
+      "fix": "Werbebroschüre. Sag, was im Clip passiert.",
+      "lang": "de"
+    },
+    {
+      "id": "lass-uns-gemeinsam",
+      "regex": "(?i)\\blass(?:t)? uns (?:gemeinsam|zusammen)\\b",
+      "name": "„Lass uns gemeinsam …“",
+      "fix": "Streichen. Direkt sagen, was los ist.",
+      "lang": "de"
+    },
+    {
+      "id": "tipps-liste",
+      "regex": "(?i)\\bhier sind (?:\\d+|drei|vier|fünf|sechs|sieben|acht|neun|zehn) (?:tipps|gründe|dinge|hacks|fehler|tricks)\\b",
+      "name": "„Hier sind 5 Tipps …“",
+      "fix": "Mit dem ersten Tipp anfangen, nicht mit der Ankündigung.",
+      "lang": "de"
+    },
+    {
+      "id": "zusammenfassend",
+      "regex": "(?im)^\\s*(?:zusammenfassend|abschließend|alles in allem|fazit:)",
+      "name": "„Zusammenfassend …“",
+      "fix": "Schlussformel streichen. Der letzte echte Satz ist der Schluss.",
+      "lang": "de"
+    },
+    {
+      "id": "wichtig-zu-beachten",
+      "regex": "(?i)\\bes ist (?:wichtig|entscheidend)(?: zu (?:beachten|wissen|verstehen))?, dass\\b",
+      "name": "„Es ist wichtig zu beachten, dass …“",
+      "fix": "Den Satz danach einfach sagen.",
+      "lang": "de"
+    },
+    {
+      "id": "pathos-de",
+      "regex": "(?i)\\b(?:freiheit pur|pure freiheit|abenteuer pur|das leben ist zu kurz|lebe deinen traum|der weg ist das ziel|ein lebensgefühl|in diesem sinne)\\b",
+      "name": "Pathos-Floskel („Freiheit pur“, „Lebensgefühl“)",
+      "fix": "Durch ein echtes Detail aus dem Clip ersetzen.",
+      "lang": "de"
+    },
+    {
+      "id": "follow-bait-de",
+      "regex": "(?i)\\b(?:folg(?:e|t)? (?:uns |mir )?für mehr|markier(?:e|t)? jemanden|teil(?:e|t)? das mit jemandem, der|doppelklick(?:e|t)?, wenn)\\b",
+      "name": "Follow-Bait („Folgt uns für mehr“)",
+      "fix": "Eine konkrete Bitte, die zum Post passt, oder gar keine.",
+      "lang": "de"
+    },
+    {
+      "id": "engagement-bait-de",
+      "regex": "(?i)(?:\\bwer kennt(?:'?s| es| das)\\b|\\bkennt ihr das(?: auch)?\\b|\\bbin ich (?:der|die) einzige\\b|\\bseht ihr das auch so\\b|\\bwas meint ihr\\b)\\s*\\??\\s*$",
+      "name": "Leere Kommentar-Frage („Wer kennt's?“)",
+      "fix": "Eine Frage, die nur eure Leute beantworten können, statt einer, die unter jedem Post steht.",
+      "lang": "de"
+    },
+    {
+      "id": "in-diesem-video",
+      "regex": "(?i)\\b(?:in (?:diesem|dem heutigen|unserem) (?:video|reel|beitrag|post)|heute zeige? (?:ich|wir) (?:euch|dir)|(?:ich zeige|wir zeigen) (?:euch|dir) heute)\\b",
+      "name": "Video-Vorrede („In diesem Video …“)",
+      "fix": "Mit der Pointe anfangen.",
+      "lang": "de"
+    },
+    {
+      "id": "stop-scroll-de",
+      "regex": "(?im)^\\s*(?:hör(?:t)? auf zu scrollen|nicht (?:weiter)?scrollen|warte,? nicht scrollen)\\b",
+      "name": "„Hör auf zu scrollen“",
+      "fix": "Wer darum bittet, hat die Aufmerksamkeit nicht verdient. Streichen.",
+      "lang": "de"
+    },
+    {
+      "id": "gedankenstrich-kette",
+      "regex": "[^.!?\\n]*\\s[–—]\\s[^.!?\\n]*\\s[–—]\\s",
+      "name": "Gedankenstrich-Kette",
+      "fix": "Zwei Gedankenstriche in einem Satz: in zwei Sätze teilen.",
+      "lang": "de"
+    },
+    {
+      "id": "triade-de",
+      "regex": "(?i)\\b\\w+, \\w+ und \\w+[.!]",
+      "name": "Dreierreihe („X, Y und Z.“)",
+      "fix": "Eine Dreierliste klingt nach Maschine. Zwei echte Dinge reichen.",
+      "lang": "de"
+    },
+    {
+      "id": "clickbait-de",
+      "regex": "(?i)\\b(?:du wirst nicht glauben|ihr werdet nicht glauben|das hat alles verändert|und plötzlich war alles anders|was dann passierte)\\b",
+      "name": "Clickbait-Satz",
+      "fix": "Sag, was passiert ist.",
+      "lang": "de"
     }
-  ]
+  ],
+  "note_de": "Einträge mit \"lang\": \"de\" gelten nur für deutsche Texte, Einträge ohne \"lang\" nur für englische, \"lang\": \"any\" für beide. \"inflect\": true hängt die deutsche Adjektivendung (-e, -en, -er, -es, -em) des Fundes an den Ersatz an, aus \"unvergessliches\" wird so \"schönes\". Floskeln, die man nicht Wort für Wort tauschen kann, stehen unter structures und werden nur gemeldet. Frei erweiterbar."
 }
